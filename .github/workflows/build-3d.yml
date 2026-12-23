@@ -1,0 +1,30 @@
+name: Build 3D APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Add the 3D lyrics change
+        run: |
+          unzip -o lyrics3d.zip
+          git apply lyrics3d.patch
+      - name: Make a signing key
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build the APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleArm64FossDebug --no-configuration-cache --console=plain
+      - uses: actions/upload-artifact@v6
+        with:
+          name: mochy-3d-apk
+          path: app/build/outputs/apk/arm64Foss/debug/*.apk
+          
